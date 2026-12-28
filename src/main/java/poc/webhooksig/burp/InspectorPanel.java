@@ -45,14 +45,15 @@ final class InspectorPanel extends JPanel {
     };
     final SecretField secret = new SecretField();
     final JButton check = new JButton("Check"), clear = new JButton("Clear secret");
-    final WrapText secretStatus = new WrapText();
+    final LabelLines secretStatus = new LabelLines("Secret status");
     final StatusRow signature = new StatusRow("Signature"), freshness = new StatusRow("Freshness"),
             payload = new StatusRow("Payload"), body = new StatusRow("Body received"),
             evidence = new StatusRow("Evidence"), notes = new StatusRow("Also noted");
     final PartsStrip strip = new PartsStrip();
+    // Only the request needs a text component for its per-byte highlight painter.
     final WrapText request = new WrapText();
-    final WrapText requestNote = new WrapText();
-    private final WrapText hint = new WrapText();
+    final LabelLines requestNote = new LabelLines("About the request text");
+    private final LabelLines hint = new LabelLines("About the highlighting");
     private final JLabel resultsTitle = label("Results"), partsTitle = label("What is signed"), requestTitle = label("Where it is in the request");
     private final JSplitPane split;
     private final JScrollPane top, lower;
@@ -80,9 +81,6 @@ final class InspectorPanel extends JPanel {
         clear.setToolTipText("Remove the secret for this format from memory");
         format.getAccessibleContext().setAccessibleName("Webhook format");
         secret.getAccessibleContext().setAccessibleName("Signing secret");
-        secretStatus.getAccessibleContext().setAccessibleName("Secret status");
-        hint.getAccessibleContext().setAccessibleName("About the highlighting");
-        requestNote.getAccessibleContext().setAccessibleName("About the request text");
 
         Column results = new Column();
         results.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));

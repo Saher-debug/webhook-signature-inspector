@@ -19,7 +19,7 @@ import javax.swing.UIManager;
 @SuppressWarnings("serial")
 final class StatusRow extends JPanel {
     private final JLabel symbol = new JLabel(), title = new JLabel(), headline = new JLabel();
-    private final WrapText detail = new WrapText();
+    private final LabelLines detail;
     private Wording.Tone tone = Wording.Tone.NEUTRAL;
 
     StatusRow(String name) {
@@ -29,8 +29,7 @@ final class StatusRow extends JPanel {
         for (JLabel l : new JLabel[] {symbol, title, headline}) l.putClientProperty("html.disable", Boolean.TRUE);
         title.setText(name);
         symbol.setIcon(new Badge());
-        detail.setFocusable(true);
-        detail.getAccessibleContext().setAccessibleName(name + " explanation");
+        detail = new LabelLines(name + " explanation");
         GridBagConstraints c = new GridBagConstraints();
         c.anchor = GridBagConstraints.FIRST_LINE_START;
         c.gridheight = 2;
@@ -70,7 +69,6 @@ final class StatusRow extends JPanel {
         detail.setFont(base);
         title.setForeground(UIManager.getColor("Label.foreground"));
         headline.setForeground(UIManager.getColor("Label.foreground"));
-        detail.setForeground(UIManager.getColor("Label.foreground"));
     }
 
     private final class Badge implements Icon {

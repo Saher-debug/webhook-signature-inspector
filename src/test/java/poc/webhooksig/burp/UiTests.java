@@ -167,6 +167,35 @@ public final class UiTests {
         });
 
         System.out.println("Read-only and safe display");
+        test("only the highlighted request uses a text area", () -> edt(() -> {
+            InspectorPanel panel = new InspectorPanel(f -> {}, (f, s) -> {}, f -> {});
+            eq(List.of(panel.request), AccessibilityCheck.all(panel).stream()
+                    .filter(javax.swing.JTextArea.class::isInstance).toList());
+            panel.failed("<html><b>Literal message</b>");
+            yes(!showsHtml(panel), "a status label interprets markup");
+        }));
+        test("plain labels wrap long values and retain separate lines", () -> {
+            String hash = "0123456789abcdef".repeat(4);
+            LabelLines labels = edt(() -> new LabelLines("Explanation"));
+            edt(() -> {
+                labels.setSize(100, 300);
+                labels.setText("Body\n" + hash);
+                yes(labels.getComponentCount() > 2, "long value did not wrap");
+                StringBuilder value = new StringBuilder();
+                for (Component c : labels.getComponents()) {
+                    yes(c instanceof JLabel && c.getPreferredSize().width <= 100, "line clipped");
+                    value.append(((JLabel) c).getText());
+                }
+                eq("Body" + hash, value.toString());
+                labels.setSize(1200, 300);
+            });
+            edt(() -> {
+                eq(2, labels.getComponentCount());
+                eq(hash, ((JLabel) labels.getComponent(1)).getText());
+                labels.setText("");
+                eq(0, labels.getComponentCount());
+            });
+        });
         test("Burp gets back the same request object and no change is ever reported", () -> {
             Fixture x = new Fixture(); HttpRequestResponse m = x.burp.message(Samples.request(STRIPE, Samples.body(STRIPE), now())); x.show(m); x.secret(Samples.secret(STRIPE));
             yes(x.editor.getRequest() == m.request() && !x.editor.isModified() && x.editor.selectedData() == null, "changed"); yes(!edt(() -> x.p().request.isEditable()), "editable"); x.unload();
