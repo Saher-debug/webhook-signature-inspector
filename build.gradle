@@ -1,0 +1,93 @@
+plugins {
+    id 'java'
+}
+
+version = '0.1.1'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // Burp supplies the API at run time, so it is not packed into the JAR.
+    compileOnly 'net.portswigger.burp.extensions:montoya-api:2026.7'
+    testImplementation 'net.portswigger.burp.extensions:montoya-api:2026.7'
+}
+
+dependencyLocking { // gradle.lockfile fixes the resolved versions
+    lockAllConfigurations()
+    lockMode = LockMode.STRICT
+}
+
+sourceSets {
+    // core/ is the independently reviewed verification core, revision 2, unchanged.
+    main.java.srcDirs = ['core/src', 'src/main/java']
+    test.java.srcDirs = ['core/test', 'src/test/java']
+    kit.java.srcDirs = ['kit/src']
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-Xlint:all', '-Werror']
+}
+compileTestJava.options.compilerArgs -= ['-Xlint:all', '-Werror']
+
+tasks.withType(AbstractArchiveTask).configureEach { // the same source always gives the same file
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+tasks.register('kitJar', Jar) {
+    description = 'Builds the separate compatibility kit.'
+    archiveFileName = 'compatibility-kit.jar'
+    from sourceSets.kit.output
+    manifest { attributes 'Main-Class': 'poc.webhooksig.kit.CompatibilityKit' }
+}
+
+// Plain Java test programs, so that no test library has to be downloaded.
+def program = { String name, String main, List values ->
+    tasks.register(name, JavaExec) {
+        group = 'verification'
+        classpath = sourceSets.test.runtimeClasspath
+        mainClass = main
+        args values
+        systemProperty 'java.awt.headless', 'true'
+        jvmArgs '-Dstdout.encoding=UTF-8'
+    }
+}
+program('coreTest', 'poc.webhooksig.Tests', ['core/fixtures'])
+program('uiTest', 'poc.webhooksig.burp.UiTests', ['core/fixtures'])
+program('memoryHeld', 'poc.webhooksig.burp.UiHeapCheck', ['held'])
+program('memoryCleared', 'poc.webhooksig.burp.UiHeapCheck', ['cleared'])
+program('memoryUnloaded', 'poc.webhooksig.burp.UiHeapCheck', ['unloaded'])
+
+program('uiMutation', 'poc.webhooksig.burp.UiMutations', [])
+uiMutation.args providers.provider { sourceSets.test.compileClasspath.filter { it.name.startsWith('montoya-api') }.asPath }.get()
+program('displayCheck', 'poc.webhooksig.burp.DisplayCheck', [])
+displayCheck.systemProperties.remove 'java.awt.headless'
+program('accessibilityCheck', 'poc.webhooksig.burp.AccessibilityCheck', [])
+accessibilityCheck.systemProperties.remove 'java.awt.headless'
+program('jarCheck', 'poc.webhooksig.burp.JarCheck', [])
+jarCheck.dependsOn jar
+jarCheck.args jar.archiveFile.get().asFile.path, 'core'
+
+test.enabled = false // there are no JUnit tests
+check.dependsOn coreTest, uiTest, memoryHeld, memoryCleared, memoryUnloaded, jarCheck
+assemble.dependsOn kitJar
+
+// Keep the large synthetic test corpus compressed in source control.
+def unpackFixtures = tasks.register('unpackFixtures') {
+    def archive = file('core/fixtures/differential.zip')
+    def fixture = file('core/fixtures/differential.tsv')
+    inputs.file(archive)
+    outputs.file(fixture)
+    doLast {
+        copy {
+            from zipTree(archive)
+            include 'differential.tsv'
+            into fixture.parentFile
+        }
+    }
+}
+[coreTest, uiTest, uiMutation, jarCheck].each { it.dependsOn unpackFixtures }

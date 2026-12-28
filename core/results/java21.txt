@@ -1,0 +1,91 @@
+Java 21
+
+== Fixture checksums
+  ok    differential.tsv
+  ok    shopify-body-rule-cases.tsv
+  ok    shopify-json.tsv
+
+== Build for Java 17, with all warnings treated as errors
+  ok    compiled
+
+== Dependencies of the verifier
+  ok    JDK only; no file, network, logging, console or process classes
+
+== Tests
+Published examples
+  ok    GitHub documentation example
+  ok    Slack documentation example
+  ok    Standard Webhooks library example
+Exact body bytes
+  ok    every byte value, blank lines and NUL survive parsing
+  ok    returned body is a copy
+  ok    transfer framing is refused, not guessed
+  ok    incomplete headers and oversized input are rejected
+Signature validity is separate from freshness
+  ok    valid signature + old timestamp
+  ok    invalid signature + current timestamp is marked unauthenticated
+  ok    tolerance edges: 300 inside, 301 outside, both directions
+  ok    GitHub and Shopify report no signed timestamp
+No unproven causes
+  ok    wrong secret, changed body and changed header give the same neutral text
+  ok    proven: final LF is removed
+  ok    proven: final CRLF is removed
+  ok    proven: one LF is added
+  ok    proven: one CRLF is added
+  ok    proven: CRLF line endings in the body become LF
+  ok    proven: LF line endings in the body become CRLF
+  ok    proven: byte order mark is removed
+  ok    proven: whitespace around the secret
+  ok    Content-Length difference is an observation, not a cause
+Shopify JSON-object rule
+  ok    starting with '{' is not enough; signature stays VALID
+  ok    bytes that are not UTF-8 are not JSON
+  ok    two million nested arrays do not overflow the stack
+  ok    other formats and unchecked signatures are NOT_EVALUATED
+  ok    4704 bodies judged by Shopify's library (2732 start with '{' but are rejected), 0 disagreements
+Ambiguous or unsupported input is never a pass
+  ok    missing, repeated and malformed headers
+  ok    non-canonical Base64 spelling of a correct signature is refused
+  ok    empty secret
+  ok    Stripe: two t entries, v0 only, no t
+  ok    Stripe: debug entries accepted, hash suffix only called a hint
+  ok    Standard Webhooks: asymmetric only is unsupported; mixed checks v1
+Secrets
+  ok    caller's array is wiped, toString hides it, closed secret is unusable
+  ok    no report repeats the secret, headers or body, on any path
+  ok    parse and argument errors do not repeat input
+  ok    invalid Unicode is refused, not silently altered, and is still wiped
+  ok    non-English secret works
+  ok    key object: wiped on close, hidden, refuses serialisation
+  ok    caller mistakes: closed secret, bad time or tolerance
+Comparison with reference verdicts
+  ok    GITHUB             944 cases: signature ( 498 by library) 0 wrong, acceptance ( 498 by library) 0 wrong
+  ok    SHOPIFY            944 cases: signature ( 382 by library) 0 wrong, acceptance ( 503 by library) 0 wrong
+  ok    SLACK             1889 cases: signature (1008 by library) 0 wrong, acceptance (1008 by library) 0 wrong
+  ok    STANDARD_WEBHOOKS 2564 cases: signature (2564 by library) 0 wrong, acceptance (2564 by library) 0 wrong
+  ok    STRIPE            2159 cases: signature (1151 by library) 0 wrong, acceptance (1151 by library) 0 wrong
+  ok    no cause claimed for wrong secrets or altered signatures, bytes, times or IDs
+  ok    100,000 random malformed requests: no crash, no false VALID
+
+46 passed, 0 failed
+
+== Secret in memory
+  ok    control: the search finds the secret while it is open
+  ok    no plain copy left on the heap after close, even before garbage collection
+  info  masked key copies inside Java's HMAC code: present after close, none after garbage collection
+
+== Mutation tests: each deliberate bug must be caught by its intended test
+  ok    M1  body starts one byte late: caught (26 of 46 tests failed)
+  ok    M2  time limit off by one: caught (4 of 46 tests failed)
+  ok    M3  only the first signature is tried: caught (2 of 46 tests failed)
+  ok    M4  Slack timestamp left out: caught (2 of 46 tests failed)
+  ok    M5  webhook-id left out: caught (4 of 46 tests failed)
+  ok    M6  secret put in an error message: caught (1 of 46 tests failed)
+  ok    M7  every mismatch blamed on the secret: caught (2 of 46 tests failed)
+  ok    M8  cause claimed without proof: caught (9 of 46 tests failed)
+  ok    M9  Shopify rule checks only the first character: caught (4 of 46 tests failed)
+  ok    M10 text after the JSON object is ignored: caught (2 of 46 tests failed)
+  ok    M11 secret not overwritten on close: caught (1 of 46 tests failed)
+  ok    M12 non-canonical signature text accepted: caught (1 of 46 tests failed)
+
+RESULT: PASSED

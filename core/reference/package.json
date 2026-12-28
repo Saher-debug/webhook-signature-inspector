@@ -1,0 +1,10 @@
+{
+  "name": "webhook-signature-reference",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pinned official libraries used only to judge the synthetic fixtures",
+  "dependencies": {
+    "@octokit/webhooks-methods": "6.0.0",
+    "@shopify/shopify-api": "15.2.0"
+  }
+}
